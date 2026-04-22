@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORBITAL DOCK — Space Docking Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #020812;
+    --panel: #040f1e;
+    --border: #0a3060;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #00ff88;
+    --red: #ff2244;
+    --yellow: #ffd700;
+    --text: #a8d8f0;
+    --dim: #3a5a7a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px var(--accent);
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 24px;
+    font-size: 0.72rem;
+    color: var(--dim);
+  }
+
+  .header-stats span { color: var(--accent); }
+
+  /* ─── MAIN LAYOUT ─── */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ─── LEFT PANEL ─── */
+  .left-panel {
+    width: 200px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    color: var(--dim);
+    padding: 10px 14px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Ship selector */
+  .ship-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+
+  .ship-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .ship-btn:hover, .ship-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,255,0.05);
+    box-shadow: 0 0 10px rgba(0,212,255,0.15) inset;
+  }
+
+  .ship-btn .ship-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
+  .ship-btn .ship-name { font-weight: bold; }
+  .ship-btn .ship-stat { color: var(--dim); font-size: 0.62rem; }
+
+  /* Scenario selector */
+  .scenario-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+
+  .scene-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 10px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    transition: all 0.15s;
+  }
+
+  .scene-btn:hover, .scene-btn.active {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(255,107,53,0.05);
+  }
+
+  .scene-btn .scene-diff {
+    font-size: 0.58rem;
+    color: var(--dim);
+  }
+
+  /* ─── CANVAS AREA ─── */
+  .canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Overlay messages */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2,8,18,0.88);
+    backdrop-filter: blur(4px);
+    z-index: 10;
+    gap: 16px;
+  }
+
+  .overlay.hidden { display: none; }
+
+  .overlay h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-shadow: 0 0 30px currentColor;
+  }
+
+  .overlay p { color: var(--dim); font-size: 0.8rem; text-align: center; max-width: 320px; line-height: 1.8; }
+
+  .start-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    padding: 12px 36px;
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-shadow: 0 0 10px var(--accent);
+    box-shadow: 0 0 20px rgba(0,212,255,0.2);
+  }
+
+  .start-btn:hover {
+    background: rgba(0,212,255,0.1);
+    box-shadow: 0 0 40px rgba(0,212,255,0.4);
+  }
+
+  /* ─── RIGHT PANEL ─── */
+  .right-panel {
+    width: 190px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    flex-shrink: 0;
+  }
+
+  .telemetry-block {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .telem-label {
+    font-size: 0.58rem;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .telem-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .telem-value.warn { color: var(--yellow); }
+  .telem-value.danger { color: var(--red); animation: blink 0.5s infinite; }
+
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  .telem-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    margin-top: 5px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .telem-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.1s, background 0.3s;
+    background: var(--green);
+  }
+
+  /* Controls guide */
+  .controls-guide {
+    padding: 10px 14px;
+    flex: 1;
+  }
+
+  .ctrl-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(10,48,96,0.4);
+    font-size: 0.63rem;
+  }
+
+  .ctrl-key {
+    background: var(--border);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-size: 0.58rem;
+  }
+
+  /* Score / Mission log */
+  .mission-log {
+    padding: 8px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 0.62rem;
+    color: var(--dim);
+    height: 90px;
+    overflow-y: auto;
+  }
+
+  .log-entry { padding: 2px 0; }
+  .log-entry.good { color: var(--green); }
+  .log-entry.bad { color: var(--red); }
+  .log-entry.info { color: var(--accent); }
+
+  /* ─── BOTTOM STATUSBAR ─── */
+  .statusbar {
+    height: 28px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 24px;
+    font-size: 0.62rem;
+    color: var(--dim);
+    flex-shrink: 0;
+  }
+
+  .statusbar .status-ok { color: var(--green); }
+  .statusbar .status-warn { color: var(--yellow); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ORBITAL DOCK</h1>
+  <div class="header-stats">
+    SCORE: <span id="hScore">0</span>&nbsp;&nbsp;
+    MISSION: <span id="hMission">—</span>&nbsp;&nbsp;
+    ATTEMPTS: <span id="hAttempts">0</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- LEFT: Ship & Scenario selection -->
+  <div class="left-panel">
+    <div class="panel-title">SPACECRAFT</div>
+    <div class="ship-list" id="shipList"></div>
+
+    <div class="panel-title" style="margin-top:4px;">SCENARIO</div>
+    <div class="scenario-list" id="scenarioList"></div>
+  </div>
+
+  <!-- CENTER: Game canvas -->
+  <div class="canvas-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="overlay" id="overlay">
+      <h2 style="color:var(--accent)">ORBITAL DOCK</h2>
+      <p>Navigate your spacecraft to the docking port.<br>
+         Match velocity and align precisely.<br>
+         Too fast = CRASH. Perfect alignment = DOCK.</p>
+      <button class="start-btn" id="startBtn">INITIATE MISSION</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Telemetry -->
+  <div class="right-panel">
+    <div class="panel-title">TELEMETRY</div>
+
+    <div class="telemetry-block">
+      <div class="telem-label">VELOCITY</div>
+      <div class="telem-value" id="tVel">0.00</div>
+      <div class="telem-bar"><div class="telem-bar-fill" id="tVelBar" style="width:0%"></div></div>
+    </div>
+
+    <div class="telemetry-block">
+      <div class="telem-label">ALIGNMENT</div>
+      <div class="telem-value" id="tAlign">—</div>
+      <div class="telem-bar"><div class="telem-bar-fill" id="tAlignBar" style="width:0%;background:var(--accent)"></div></div>
+    </div>
+
+    <div class="telemetry-block">
+      <div class="telem-label">DISTANCE</div>
+      <div class="telem-value" id="tDist">—</div>
+      <div class="telem-bar"><div class="telem-bar-fill" id="tDistBar" style="width:100%;background:var(--dim)"></div></div>
+    </div>
+
+    <div class="telemetry-block">
+      <div class="telem-label">FUEL</div>
+      <div class="telem-value" id="tFuel">100%</div>
+      <div class="telem-bar"><div class="telem-bar-fill" id="tFuelBar" style="width:100%"></div></div>
+    </div>
+
+    <div class="telemetry-block">
+      <div class="telem-label">STATUS</div>
+      <div class="telem-value" id="tStatus" style="font-size:0.75rem;color:var(--dim)">STANDBY</div>
+    </div>
+
+    <div class="controls-guide">
+      <div class="panel-title" style="padding:0;margin-bottom:6px;">CONTROLS</div>
+      <div class="ctrl-row"><span>Thrust Fwd</span><span class="ctrl-key">W / ↑</span></div>
+      <div class="ctrl-row"><span>Thrust Back</span><span class="ctrl-key">S / ↓</span></div>
+      <div class="ctrl-row"><span>Rotate L</span><span class="ctrl-key">A / ←</span></div>
+      <div class="ctrl-row"><span>Rotate R</span><span class="ctrl-key">D / →</span></div>
+      <div class="ctrl-row"><span>Retro Burst</span><span class="ctrl-key">Space</span></div>
+      <div class="ctrl-row"><span>Reset</span><span class="ctrl-key">R</span></div>
+    </div>
+
+    <div class="mission-log" id="missionLog">
+      <div class="log-entry info">&gt; System online</div>
+      <div class="log-entry">&gt; Select ship & scenario</div>
+    </div>
+  </div>
+</div>
+
+<div class="statusbar">
+  <span id="sbShip">SHIP: —</span>
+  <span id="sbScene">SCENARIO: —</span>
+  <span class="status-ok" id="sbConn">● SYS NOMINAL</span>
+  <span id="sbTime" style="margin-left:auto">T+00:00</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════
+const SHIPS = [
+  { id:'shuttle', name:'SHUTTLE', icon:'🚀', desc:'Classic orbiter', thrust:0.18, rotSpeed:2.2, maxFuel:100, width:36, height:20, color:'#a8d8f0' },
+  { id:'capsule', name:'CAPSULE', icon:'🛸', desc:'Compact & agile', thrust:0.24, rotSpeed:3.5, maxFuel:75,  width:24, height:24, color:'#ffd700' },
+  { id:'freighter',name:'HAULER', icon:'🛩', desc:'Heavy & slow',    thrust:0.10, rotSpeed:1.4, maxFuel:150, width:48, height:22, color:'#ff6b35' },
+];
+
+const SCENARIOS = [
+  { id:'iss',   name:'ISS DOCK',    desc:'Classic approach', diff:'EASY',   stationColor:'#4488cc', windX:0,    windY:0,    asteroidCount:0 },
+  { id:'lunar', name:'LUNAR GATE',  desc:'Low gravity drift',diff:'MEDIUM', stationColor:'#888866', windX:0.02, windY:0,    asteroidCount:0 },
+  { id:'storm', name:'SOLAR STORM', desc:'Debris field',     diff:'HARD',   stationColor:'#cc4444', windX:0.03, windY:0.02, asteroidCount:4 },
+];
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let selectedShip = SHIPS[0];
+let selectedScene = SCENARIOS[0];
+let gameRunning = false;
+let score = 0;
+let attempts = 0;
+let missionTime = 0;
+let missionTimer = null;
+
+let ship, station, asteroids, particles, keys, fuel;
+
+// ═══════════════════════════════════════════════
+//  CANVAS SETUP
+// ═══════════════════════════════════════════════
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', () => { resizeCanvas(); if (gameRunning) resetGame(); });
+
+// ═══════════════════════════════════════════════
+//  UI BUILDERS
+// ═══════════════════════════════════════════════
+function buildShipList() {
+  const el = document.getElementById('shipList');
+  el.innerHTML = '';
+  SHIPS.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'ship-btn' + (s === selectedShip ? ' active' : '');
+    btn.innerHTML = `<span class="ship-icon">${s.icon}</span><span class="ship-name">${s.name}</span><br><span class="ship-stat">THRUST: ${s.thrust.toFixed(2)} | FUEL: ${s.maxFuel}</span>`;
+    btn.addEventListener('click', () => { selectedShip = s; buildShipList(); document.getElementById('sbShip').textContent = 'SHIP: ' + s.name; });
+    el.appendChild(btn);
+  });
+}
+
+function buildScenarioList() {
+  const el = document.getElementById('scenarioList');
+  el.innerHTML = '';
+  SCENARIOS.forEach(sc => {
+    const btn = document.createElement('button');
+    btn.className = 'scene-btn' + (sc === selectedScene ? ' active' : '');
+    btn.innerHTML = `${sc.name}<br><span class="scene-diff">${sc.desc} · ${sc.diff}</span>`;
+    btn.addEventListener('click', () => { selectedScene = sc; buildScenarioList(); document.getElementById('sbScene').textContent = 'SCENARIO: ' + sc.name; });
+    el.appendChild(btn);
+  });
+}
+
+buildShipList();
+buildScenarioList();
+document.getElementById('sbShip').textContent = 'SHIP: ' + selectedShip.name;
+document.getElementById('sbScene').textContent = 'SCENARIO: ' + selectedScene.name;
+
+// ═══════════════════════════════════════════════
+//  GAME INIT
+// ═══════════════════════════════════════════════
+function resetGame() {
+  gameRunning = true;
+  fuel = selectedShip.maxFuel;
+  missionTime = 0;
+  if (missionTimer) clearInterval(missionTimer);
+  missionTimer = setInterval(() => { if (gameRunning) missionTime++; }, 1000);
+
+  // Ship starts at bottom-left area
+  ship = {
+    x: canvas.width * 0.15,
+    y: canvas.height * 0.75,
+    vx: 0, vy: 0,
+    angle: -90, // pointing up initially
+    w: selectedShip.width,
+    h: selectedShip.height,
+    thrust: selectedShip.thrust,
+    rotSpeed: selectedShip.rotSpeed,
+    color: selectedShip.color,
+    thrusting: false,
+    retroBursting: false,
+  };
+
+  // Station at top-right
+  station = {
+    x: canvas.width * 0.78,
+    y: canvas.height * 0.22,
+    w: 70, h: 20,
+    portX: 0, portY: 0, // computed below
+    color: selectedScene.stationColor,
+    docked: false,
+  };
+  station.portX = station.x - station.w / 2 - 6;
+  station.portY = station.y;
+
+  // Asteroids (debris)
+  asteroids = [];
+  for (let i = 0; i < selectedScene.asteroidCount; i++) {
+    asteroids.push({
+      x: canvas.width * (0.3 + Math.random() * 0.5),
+      y: canvas.height * (0.2 + Math.random() * 0.6),
+      r: 12 + Math.random() * 16,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.3,
+    });
+  }
+
+  particles = [];
+  keys = {};
+
+  addLog('info', `> Mission: ${selectedScene.name}`);
+  addLog('info', `> Ship: ${selectedShip.name}`);
+  document.getElementById('hAttempts').textContent = attempts;
+}
+
+function generateStars() {
+  window.stars = Array.from({length: 160}, () => ({
+    x: Math.random(), y: Math.random(),
+    r: Math.random() * 1.4 + 0.3,
+    a: Math.random() * 0.7 + 0.3,
+  }));
+}
+
+// ═══════════════════════════════════════════════
+//  INPUT
+// ═══════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === 'r' || e.key === 'R') { if (gameRunning) { attempts++; resetGame(); addLog('', '> Manual reset'); } }
+  if ([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+// ═══════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════
+function addLog(type, msg) {
+  const log = document.getElementById('missionLog');
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + type;
+  div.textContent = msg;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  if (log.children.length > 30) log.removeChild(log.children[0]);
+}
+
+function spawnParticle(x, y, angle, color) {
+  const spread = (Math.random() - 0.5) * 40;
+  const rad = (angle + 180 + spread) * Math.PI / 180;
+  particles.push({
+    x, y,
+    vx: Math.cos(rad) * (1 + Math.random() * 2),
+    vy: Math.sin(rad) * (1 + Math.random() * 2),
+    life: 1.0,
+    color,
+    r: 1.5 + Math.random() * 2,
+  });
+}
+
+function dist(x1, y1, x2, y2) { return Math.sqrt((x2-x1)**2 + (y2-y1)**2); }
+
+function updateTelemetry() {
+  const speed = Math.sqrt(ship.vx**2 + ship.vy**2);
+  const d = dist(ship.x, ship.y, station.portX, station.portY);
+  const maxD = Math.sqrt(canvas.width**2 + canvas.height**2);
+
+  // Angle to docking port
+  const toPortAngle = Math.atan2(station.portY - ship.y, station.portX - ship.x) * 180 / Math.PI;
+  const angleDiff = Math.abs(((ship.angle - toPortAngle) % 360 + 540) % 360 - 180);
+  const alignPct = Math.max(0, 100 - angleDiff * 1.5);
+
+  const fuelPct = (fuel / selectedShip.maxFuel) * 100;
+
+  // Velocity display
+  const velEl = document.getElementById('tVel');
+  const velVal = speed.toFixed(2);
+  velEl.textContent = velVal;
+  const velPct = Math.min(100, speed * 200);
+  document.getElementById('tVelBar').style.width = velPct + '%';
+  velEl.className = 'telem-value' + (speed > 2 ? ' danger' : speed > 1 ? ' warn' : '');
+  document.getElementById('tVelBar').style.background = speed > 2 ? 'var(--red)' : speed > 1 ? 'var(--yellow)' : 'var(--green)';
+
+  document.getElementById('tAlign').textContent = alignPct.toFixed(0) + '%';
+  document.getElementById('tAlignBar').style.width = alignPct + '%';
+
+  document.getElementById('tDist').textContent = d.toFixed(0) + 'm';
+  document.getElementById('tDistBar').style.width = (100 - (d / maxD) * 100) + '%';
+
+  document.getElementById('tFuel').textContent = fuelPct.toFixed(0) + '%';
+  document.getElementById('tFuelBar').style.width = fuelPct + '%';
+  document.getElementById('tFuelBar').style.background = fuelPct < 20 ? 'var(--red)' : fuelPct < 40 ? 'var(--yellow)' : 'var(--green)';
+
+  // Status
+  let status = 'NOMINAL';
+  if (speed > 2) status = 'FAST!';
+  else if (d < 80) status = 'FINAL APPR';
+  else if (alignPct > 80) status = 'ALIGNED';
+  if (fuelPct < 10) status = 'FUEL CRIT!';
+  document.getElementById('tStatus').textContent = status;
+  document.getElementById('tStatus').style.color = speed > 2 || fuelPct < 10 ? 'var(--red)' : d < 80 ? 'var(--yellow)' : 'var(--green)';
+
+  // Header
+  document.getElementById('hScore').textContent = score;
+  const mm = String(Math.floor(missionTime / 60)).padStart(2,'0');
+  const ss = String(missionTime % 60).padStart(2,'0');
+  document.getElementById('sbTime').textContent = `T+${mm}:${ss}`;
+}
+
+// ═══════════════════════════════════════════════
+//  DRAW FUNCTIONS
+// ═══════════════════════════════════════════════
+function drawStars() {
+  if (!window.stars) return;
+  window.stars.forEach(s => {
+    ctx.beginPath();
+    ctx.arc(s.x * canvas.width, s.y * canvas.height, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(200,220,255,${s.a})`;
+    ctx.fill();
+  });
+}
+
+function drawStation() {
+  ctx.save();
+  ctx.translate(station.x, station.y);
+
+  // Main body
+  ctx.fillStyle = station.color;
+  ctx.fillRect(-station.w/2, -station.h/2, station.w, station.h);
+
+  // Solar panels
+  ctx.fillStyle = '#334466';
+  ctx.fillRect(-station.w/2 - 40, -4, 38, 8);
+  ctx.fillRect(station.w/2 + 2, -4, 38, 8);
+  ctx.strokeStyle = '#4488aa';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-station.w/2 - 40, -4, 38, 8);
+  ctx.strokeRect(station.w/2 + 2, -4, 38, 8);
+
+  // Panel grid lines
+  ctx.beginPath();
+  for (let i = 1; i < 4; i++) {
+    ctx.moveTo(-station.w/2 - 40 + i*9.5, -4);
+    ctx.lineTo(-station.w/2 - 40 + i*9.5,  4);
+  }
+  ctx.strokeStyle = '#2a3355';
+  ctx.stroke();
+
+  // Docking port (left side)
+  ctx.fillStyle = station.docked ? '#00ff88' : '#ff6b35';
+  ctx.beginPath();
+  ctx.arc(-station.w/2 - 6, 0, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Port label
+  ctx.fillStyle = '#fff';
+  ctx.font = '6px Share Tech Mono';
+  ctx.textAlign = 'center';
+  ctx.fillText(station.docked ? 'DOCKED' : 'PORT', -station.w/2 - 6, 18);
+
+  // Glow ring on port
+  if (!station.docked) {
+    ctx.beginPath();
+    ctx.arc(-station.w/2 - 6, 0, 11 + Math.sin(Date.now()/300) * 3, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,107,53,0.3)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawShip() {
+  ctx.save();
+  ctx.translate(ship.x, ship.y);
+  ctx.rotate(ship.angle * Math.PI / 180);
+
+  const hw = ship.w / 2, hh = ship.h / 2;
+
+  // Body
+  ctx.fillStyle = ship.color;
+  ctx.beginPath();
+  ctx.moveTo(hw, 0);
+  ctx.lineTo(-hw + 8, -hh);
+  ctx.lineTo(-hw, 0);
+  ctx.lineTo(-hw + 8, hh);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cockpit window
+  ctx.fillStyle = 'rgba(0,212,255,0.5)';
+  ctx.beginPath();
+  ctx.arc(hw - 8, 0, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wing detail
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, -hh);
+  ctx.lineTo(-hw + 8, 0);
+  ctx.lineTo(0, hh);
+  ctx.stroke();
+
+  // Engine glow
+  if (ship.thrusting && fuel > 0) {
+    const g = ctx.createRadialGradient(-hw - 4, 0, 0, -hw - 4, 0, 14);
+    g.addColorStop(0, 'rgba(255,160,0,0.9)');
+    g.addColorStop(1, 'rgba(255,80,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(-hw - 4, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawAsteroids() {
+  asteroids.forEach(a => {
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.fillStyle = '#665544';
+    ctx.strokeStyle = '#887766';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    // Rough polygon
+    const sides = 7;
+    for (let i = 0; i < sides; i++) {
+      const ang = (i / sides) * Math.PI * 2;
+      const r = a.r * (0.75 + 0.25 * Math.sin(i * 3.3));
+      i === 0 ? ctx.moveTo(Math.cos(ang)*r, Math.sin(ang)*r) : ctx.lineTo(Math.cos(ang)*r, Math.sin(ang)*r);
+    }
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.globalAlpha = p.life;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawDockingGuide() {
+  if (!gameRunning) return;
+  const d = dist(ship.x, ship.y, station.portX, station.portY);
+  const opacity = Math.min(0.5, (300 - d) / 600);
+  if (opacity <= 0) return;
+  ctx.setLineDash([6, 10]);
+  ctx.strokeStyle = `rgba(0,212,255,${opacity})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(ship.x, ship.y);
+  ctx.lineTo(station.portX, station.portY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawHUD() {
+  // Velocity vector arrow
+  const speed = Math.sqrt(ship.vx**2 + ship.vy**2);
+  if (speed > 0.05) {
+    ctx.save();
+    ctx.translate(ship.x, ship.y);
+    ctx.strokeStyle = speed > 2 ? 'rgba(255,34,68,0.7)' : 'rgba(0,255,136,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(ship.vx * 14, ship.vy * 14);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  GAME LOOP
+// ═══════════════════════════════════════════════
+let crashed = false;
+
+function update() {
+  if (!gameRunning || crashed) return;
+
+  const scene = selectedScene;
+  const s = selectedShip;
+
+  // Input
+  const rad = ship.angle * Math.PI / 180;
+  ship.thrusting = false;
+  ship.retroBursting = false;
+
+  if ((keys['ArrowUp'] || keys['w'] || keys['W']) && fuel > 0) {
+    ship.vx += Math.cos(rad) * ship.thrust;
+    ship.vy += Math.sin(rad) * ship.thrust;
+    ship.thrusting = true;
+    fuel = Math.max(0, fuel - 0.3);
+    if (Math.random() < 0.6) spawnParticle(ship.x, ship.y, ship.angle, '#ff9900');
+  }
+  if ((keys['ArrowDown'] || keys['s'] || keys['S']) && fuel > 0) {
+    ship.vx -= Math.cos(rad) * ship.thrust * 0.5;
+    ship.vy -= Math.sin(rad) * ship.thrust * 0.5;
+    ship.thrusting = true;
+    fuel = Math.max(0, fuel - 0.15);
+  }
+  if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
+    ship.angle -= ship.rotSpeed;
+  }
+  if (keys['ArrowRight'] || keys['d'] || keys['D']) {
+    ship.angle += ship.rotSpeed;
+  }
+  if (keys[' '] && fuel > 0) {
+    ship.vx *= 0.88;
+    ship.vy *= 0.88;
+    ship.retroBursting = true;
+    fuel = Math.max(0, fuel - 0.5);
+    if (Math.random() < 0.8) {
+      spawnParticle(ship.x + (Math.random()-0.5)*20, ship.y + (Math.random()-0.5)*20, ship.angle+90, '#00aaff');
+      spawnParticle(ship.x + (Math.random()-0.5)*20, ship.y + (Math.random()-0.5)*20, ship.angle-90, '#00aaff');
+    }
+  }
+
+  // Environmental drift
+  ship.vx += scene.windX * (Math.random() - 0.4);
+  ship.vy += scene.windY * (Math.random() - 0.4);
+
+  // Move ship
+  ship.x += ship.vx;
+  ship.y += ship.vy;
+
+  // Boundary wrap
+  if (ship.x < -40) ship.x = canvas.width + 40;
+  if (ship.x > canvas.width + 40) ship.x = -40;
+  if (ship.y < -40) ship.y = canvas.height + 40;
+  if (ship.y > canvas.height + 40) ship.y = -40;
+
+  // Move asteroids
+  asteroids.forEach(a => {
+    a.x += a.vx;
+    a.y += a.vy;
+    if (a.x < -a.r) a.x = canvas.width + a.r;
+    if (a.x > canvas.width + a.r) a.x = -a.r;
+    if (a.y < -a.r) a.y = canvas.height + a.r;
+    if (a.y > canvas.height + a.r) a.y = -a.r;
+  });
+
+  // Particles
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= 0.04;
+    p.vx *= 0.96;
+    p.vy *= 0.96;
+  });
+  particles = particles.filter(p => p.life > 0);
+
+  // ─── COLLISION: Asteroid ───
+  const shipR = Math.max(ship.w, ship.h) / 2;
+  for (const a of asteroids) {
+    if (dist(ship.x, ship.y, a.x, a.y) < shipR + a.r - 4) {
+      triggerCrash('ASTEROID IMPACT');
+      return;
+    }
+  }
+
+  // ─── COLLISION: Station body (crash) ───
+  const dToStation = dist(ship.x, ship.y, station.x, station.y);
+  if (dToStation < 30 + shipR) {
+    const speed = Math.sqrt(ship.vx**2 + ship.vy**2);
+    if (speed > 0.5) {
+      triggerCrash('STATION COLLISION');
+      return;
+    }
+  }
+
+  // ─── DOCKING CHECK ───
+  const dToPort = dist(ship.x, ship.y, station.portX, station.portY);
+  const speed = Math.sqrt(ship.vx**2 + ship.vy**2);
+
+  if (dToPort < 22 && !station.docked) {
+    if (speed < 1.2) {
+      triggerDock(speed, dToPort);
+    } else {
+      triggerCrash('APPROACH TOO FAST');
+    }
+  }
+}
+
+function triggerDock(speed, dist) {
+  station.docked = true;
+  gameRunning = false;
+  clearInterval(missionTimer);
+
+  const timeBonus = Math.max(0, 300 - missionTime) * 2;
+  const speedBonus = Math.round((1.2 - speed) * 200);
+  const distBonus = Math.round((22 - dist) * 10);
+  const fuelBonus = Math.round(fuel * 2);
+  const pts = 500 + timeBonus + speedBonus + distBonus + fuelBonus;
+  score += pts;
+  attempts++;
+
+  addLog('good', `> DOCKED! +${pts} pts`);
+  addLog('good', `> Speed bonus: +${speedBonus}`);
+  addLog('good', `> Fuel remaining: ${fuelBonus}`);
+
+  setTimeout(() => showResult(true, pts), 400);
+}
+
+function triggerCrash(reason) {
+  crashed = true;
+  gameRunning = false;
+  clearInterval(missionTimer);
+  attempts++;
+
+  for (let i = 0; i < 30; i++) {
+    spawnParticle(ship.x + (Math.random()-0.5)*20, ship.y + (Math.random()-0.5)*20, Math.random()*360, '#ff4400');
+    spawnParticle(ship.x + (Math.random()-0.5)*30, ship.y + (Math.random()-0.5)*30, Math.random()*360, '#ffaa00');
+  }
+
+  addLog('bad', `> FAILURE: ${reason}`);
+  setTimeout(() => showResult(false, 0, reason), 600);
+}
+
+function showResult(success, pts, reason) {
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = '';
+  overlay.classList.remove('hidden');
+
+  const h2 = document.createElement('h2');
+  h2.style.color = success ? 'var(--green)' : 'var(--red)';
+  h2.textContent = success ? 'DOCKED!' : 'MISSION FAILED';
+
+  const p = document.createElement('p');
+  p.textContent = success
+    ? `Perfect docking. +${pts} points added.\nTotal score: ${score}`
+    : `${reason}. No score awarded.\nRetry your approach.`;
+
+  const btn = document.createElement('button');
+  btn.className = 'start-btn';
+  btn.style.borderColor = success ? 'var(--green)' : 'var(--accent2)';
+  btn.style.color = success ? 'var(--green)' : 'var(--accent2)';
+  btn.textContent = 'NEW MISSION';
+  btn.addEventListener('click', () => { overlay.classList.add('hidden'); crashed = false; resetGame(); });
+
+  overlay.appendChild(h2);
+  overlay.appendChild(p);
+  overlay.appendChild(btn);
+  document.getElementById('hAttempts').textContent = attempts;
+  document.getElementById('hScore').textContent = score;
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER LOOP
+// ═══════════════════════════════════════════════
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Deep space background
+  const grad = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 0, canvas.width/2, canvas.height/2, canvas.width*0.7);
+  grad.addColorStop(0, '#050e1e');
+  grad.addColorStop(1, '#020810');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawStars();
+  if (gameRunning || crashed) {
+    drawDockingGuide();
+    drawAsteroids();
+    drawStation();
+    drawParticles();
+    drawShip();
+    drawHUD();
+    updateTelemetry();
+  }
+}
+
+function gameLoop() {
+  update();
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+// ═══════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════
+// Generate stars immediately so drawStars() never hits undefined
+generateStars();
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  document.getElementById('overlay').classList.add('hidden');
+  attempts++;
+  resetGame();
+});
+
+document.getElementById('hMission').textContent = selectedScene.name;
+
+gameLoop();
+</script>
+</body>
+</html>
